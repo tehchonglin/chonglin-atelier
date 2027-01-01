@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createDbClient } from "@/lib/db";
-import { createNvidiaClient, extractJson, resolveGeminiModel } from "@/lib/nvidia";
+import { chatWithFallback, createNvidiaClient, extractJson } from "@/lib/nvidia";
 import { AuthError, handleApiError } from "@/lib/api-error";
 import { resolveCredentials } from "@/lib/session";
 import {
@@ -78,14 +78,9 @@ export async function POST() {
       weather_fit: item.weather_fit,
     }));
 
-    const model =
-      aiProvider === "gemini"
-        ? await resolveGeminiModel(nvidiaApiKey, stylistModel)
-        : stylistModel;
-    const completion = await nvidia.chat.completions.create({
-      model,
+    const completion = await chatWithFallback(nvidia, aiProvider, nvidiaApiKey, stylistModel, {
       temperature: 0.4,
-      max_tokens: 1100,
+      max_tokens: 4096,
       messages: [
         {
           role: "system",

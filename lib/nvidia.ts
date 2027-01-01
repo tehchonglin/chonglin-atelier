@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+﻿import OpenAI from "openai";
 
 export type AiProvider = "nvidia" | "gemini";
 
@@ -9,7 +9,7 @@ export const DEFAULT_STYLIST_MODEL =
   process.env.STYLIST_MODEL?.trim() || "nvidia/nemotron-3.5-lightning-30b-a3b";
 
 export const DEFAULT_GEMINI_MODEL =
-  process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+  process.env.GEMINI_MODEL?.trim() || "gemini-flash-latest";
 
 export const VISION_MODEL = DEFAULT_VISION_MODEL;
 export const STYLIST_MODEL = DEFAULT_STYLIST_MODEL;
@@ -58,10 +58,49 @@ export function createAiClient(
         ? "https://generativelanguage.googleapis.com/v1beta/openai/"
         : "https://integrate.api.nvidia.com/v1",
     apiKey: trimmed,
+    timeout: 55_000,
+    maxRetries: 0,
   });
 }
 
 export const createNvidiaClient = createAiClient;
+
+/**
+ * Runs a chat completion. For Gemini, retries down a candidate list when a
+ * model ID 404s/410s (retired or not enabled for this key).
+ */
+export async function chatWithFallback(
+  client: OpenAI,
+  provider: AiProvider | undefined,
+  apiKey: string,
+  preferredModel: string,
+  params: Omit<OpenAI.Chat.ChatCompletionCreateParamsNonStreaming, "model">,
+): Promise<OpenAI.Chat.ChatCompletion> {
+  if (provider !== "gemini") {
+    return client.chat.completions.create({ ...params, model: preferredModel });
+  }
+  const resolved = await resolveGeminiModel(apiKey, preferredModel);
+  const candidates = Array.from(
+    new Set([resolved, preferredModel, "gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"]),
+  );
+  let lastErr: unknown;
+  for (const model of candidates) {
+    try {
+      const out = await client.chat.completions.create({
+        ...params,
+        model,
+        reasoning_effort: "low",
+      });
+      return out;
+    } catch (err) {
+      lastErr = err;
+      const status = (err as { status?: number }).status;
+      console.log("[gemini fallback] model", model, "failed with", status ?? (err as Error).message);
+      if (status !== 404 && status !== 410) throw err;
+    }
+  }
+  throw lastErr;
+}
 
 /**
  * Gemini model IDs get retired. Validates `preferred` against the live model
@@ -81,6 +120,7 @@ export async function resolveGeminiModel(
     const ids = (data.data || [])
       .map((m) => String(m.id || "").replace(/^models\//, ""))
       .filter(Boolean);
+    if (ids.includes("gemini-flash-latest")) return "gemini-flash-latest";
     if (ids.includes(preferred)) return preferred;
 
     const score = (id: string) => {

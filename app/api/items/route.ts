@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { del, put } from "@vercel/blob";
 import { createDbClient } from "@/lib/db";
-import { createNvidiaClient, extractJson, resolveGeminiModel } from "@/lib/nvidia";
+import { chatWithFallback, createNvidiaClient, extractJson } from "@/lib/nvidia";
 import { AuthError, handleApiError } from "@/lib/api-error";
 import { resolveCredentials } from "@/lib/session";
 import {
@@ -72,12 +72,9 @@ async function autoTagGarment(
   aiProvider?: "nvidia" | "gemini",
 ): Promise<VisionTagResult> {
   const nvidia = createNvidiaClient(apiKey, aiProvider);
-  const model =
-    aiProvider === "gemini" ? await resolveGeminiModel(apiKey, visionModel) : visionModel;
-  const response = await nvidia.chat.completions.create({
-    model,
+  const response = await chatWithFallback(nvidia, aiProvider, apiKey, visionModel, {
     temperature: 0.2,
-    max_tokens: 512,
+    max_tokens: 2048,
     messages: [
       {
         role: "system",
