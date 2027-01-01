@@ -64,6 +64,45 @@ export function createAiClient(
 export const createNvidiaClient = createAiClient;
 
 /**
+ * Gemini model IDs get retired. Validates `preferred` against the live model
+ * list for this key and otherwise picks the newest general-purpose flash model.
+ */
+export async function resolveGeminiModel(
+  apiKey: string,
+  preferred: string,
+): Promise<string> {
+  try {
+    const res = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/openai/models",
+      { headers: { Authorization: `Bearer ${apiKey.trim()}` }, cache: "no-store" },
+    );
+    if (!res.ok) return preferred;
+    const data = (await res.json()) as { data?: { id?: string }[] };
+    const ids = (data.data || [])
+      .map((m) => String(m.id || "").replace(/^models\//, ""))
+      .filter(Boolean);
+    if (ids.includes(preferred)) return preferred;
+
+    const score = (id: string) => {
+      const m = id.match(/^gemini-(\d+(?:\.\d+)?)-flash$/);
+      return m ? parseFloat(m[1]) : -1;
+    };
+    const best = ids
+      .filter((id) => score(id) > 0)
+      .sort((a, b) => score(b) - score(a))[0];
+    if (best) return best;
+
+    const fallback = ids
+      .filter((id) => /^gemini-.*flash/.test(id) && !/(lite|image|tts|live|audio|embed|thinking)/.test(id))
+      .sort()
+      .reverse()[0];
+    return fallback || preferred;
+  } catch {
+    return preferred;
+  }
+}
+
+/**
  * Extracts and parses JSON from LLM output, stripping optional reasoning tags
  * (<think>...</think>) and markdown code fences (```json ... ```).
  */

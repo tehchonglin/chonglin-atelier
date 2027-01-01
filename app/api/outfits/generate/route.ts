@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createDbClient } from "@/lib/db";
-import { createNvidiaClient, extractJson } from "@/lib/nvidia";
+import { createNvidiaClient, extractJson, resolveGeminiModel } from "@/lib/nvidia";
 import { AuthError, handleApiError } from "@/lib/api-error";
 import { resolveCredentials } from "@/lib/session";
 import type { GeneratedOutfit, WardrobeItem } from "@/types/wardrobe";
@@ -60,8 +60,12 @@ export async function POST(request: NextRequest) {
 
     const itemById = new Map(rows.map((item) => [item.id, item]));
 
+    const model =
+      aiProvider === "gemini"
+        ? await resolveGeminiModel(nvidiaApiKey, stylistModel)
+        : stylistModel;
     const completion = await nvidia.chat.completions.create({
-      model: stylistModel,
+      model,
       temperature: 0.5,
       max_tokens: 1400,
       messages: [
