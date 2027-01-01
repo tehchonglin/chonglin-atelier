@@ -1,0 +1,270 @@
+import type {
+  SavedOutfit,
+  WardrobeAuditResult,
+  WardrobeItem,
+} from "@/types/wardrobe";
+
+export const DEMO_WARDROBE: WardrobeItem[] = [
+  {
+    id: "00000000-0000-4000-8000-000000000001",
+    image_url: "/demo/overshirt.jpg",
+    name: "Olive Cotton Overshirt",
+    category: "outerwear",
+    sub_category: "overshirt",
+    primary_color: "olive",
+    secondary_color: null,
+    formality: "smart-casual",
+    style_tags: ["structured", "unlined", "twill"],
+    weather_fit: ["mild", "rainy"],
+    created_at: "2026-12-20T10:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000002",
+    image_url: "/demo/trousers.jpg",
+    name: "Stone Linen Trousers",
+    category: "bottom",
+    sub_category: "trousers",
+    primary_color: "sand",
+    secondary_color: null,
+    formality: "smart-casual",
+    style_tags: ["breathable", "relaxed", "tailored"],
+    weather_fit: ["hot", "humid", "mild"],
+    created_at: "2026-12-21T10:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000003",
+    image_url: "/demo/tee.jpg",
+    name: "Ecru Heavyweight Knit Tee",
+    category: "top",
+    sub_category: "t-shirt",
+    primary_color: "ecru",
+    secondary_color: null,
+    formality: "casual",
+    style_tags: ["minimal", "heavyweight", "layering"],
+    weather_fit: ["hot", "humid", "mild"],
+    created_at: "2026-12-22T10:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000004",
+    image_url: "/demo/watch.jpg",
+    name: "Minimalist Dress Watch",
+    category: "accessory",
+    sub_category: "watch",
+    primary_color: "espresso",
+    secondary_color: "silver",
+    formality: "formal",
+    style_tags: ["steel", "leather strap", "classic"],
+    weather_fit: ["hot", "mild", "cold", "rainy"],
+    created_at: "2026-12-23T10:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000005",
+    image_url: "/demo/chinos.jpg",
+    name: "Navy Pleated Chinos",
+    category: "bottom",
+    sub_category: "chinos",
+    primary_color: "navy",
+    secondary_color: null,
+    formality: "smart-casual",
+    style_tags: ["pleated", "cotton", "versatile"],
+    weather_fit: ["mild", "hot"],
+    created_at: "2026-12-24T10:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000006",
+    image_url: "/demo/sneakers.jpg",
+    name: "White Leather Low-Tops",
+    category: "shoes",
+    sub_category: "sneakers",
+    primary_color: "ecru",
+    secondary_color: "white",
+    formality: "casual",
+    style_tags: ["clean", "low-top", "daily"],
+    weather_fit: ["hot", "mild", "humid"],
+    created_at: "2026-12-25T10:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000007",
+    image_url: "/demo/cardigan.jpg",
+    name: "Charcoal Merino Cardigan",
+    category: "outerwear",
+    sub_category: "cardigan",
+    primary_color: "charcoal",
+    secondary_color: null,
+    formality: "smart-casual",
+    style_tags: ["brushed", "knitwear", "indoor"],
+    weather_fit: ["mild", "cold"],
+    created_at: "2026-12-26T10:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000008",
+    image_url: "/demo/loafers.jpg",
+    name: "Espresso Penny Loafers",
+    category: "shoes",
+    sub_category: "loafers",
+    primary_color: "espresso",
+    secondary_color: null,
+    formality: "formal",
+    style_tags: ["calfskin", "low-profile", "evening"],
+    weather_fit: ["mild", "hot"],
+    created_at: "2026-12-27T10:00:00.000Z",
+  },
+  {
+    id: "00000000-0000-4000-8000-000000000009",
+    image_url: "/demo/tote.jpg",
+    name: "Sand Canvas Atelier Tote",
+    category: "accessory",
+    sub_category: "tote",
+    primary_color: "sand",
+    secondary_color: "tan",
+    formality: "casual",
+    style_tags: ["canvas", "carryall", "travel"],
+    weather_fit: ["hot", "humid", "mild"],
+    created_at: "2026-12-28T10:00:00.000Z",
+  },
+];
+
+const byId = (id: string) => DEMO_WARDROBE.find((i) => i.id === id)!;
+
+export const DEMO_OUTFITS: SavedOutfit[] = [
+  {
+    id: "10000000-0000-4000-8000-000000000001",
+    title: "Tonal Linen Gallery Walk",
+    occasion: "Smart Casual",
+    weather: "Hot & Humid",
+    item_ids: [
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000003",
+      "00000000-0000-4000-8000-000000000002",
+      "00000000-0000-4000-8000-000000000006",
+    ],
+    items: [
+      byId("00000000-0000-4000-8000-000000000001"),
+      byId("00000000-0000-4000-8000-000000000003"),
+      byId("00000000-0000-4000-8000-000000000002"),
+      byId("00000000-0000-4000-8000-000000000006"),
+    ],
+    styling_tip:
+      "Leave the olive overshirt unbuttoned over the ecru tee and cuff the trousers once above crisp white low-tops.",
+    created_at: "2026-12-28T12:00:00.000Z",
+  },
+  {
+    id: "10000000-0000-4000-8000-000000000002",
+    title: "Refined Navy Studio Office",
+    occasion: "Office",
+    weather: "Air-Con / Cool",
+    item_ids: [
+      "00000000-0000-4000-8000-000000000007",
+      "00000000-0000-4000-8000-000000000003",
+      "00000000-0000-4000-8000-000000000005",
+      "00000000-0000-4000-8000-000000000008",
+    ],
+    items: [
+      byId("00000000-0000-4000-8000-000000000007"),
+      byId("00000000-0000-4000-8000-000000000003"),
+      byId("00000000-0000-4000-8000-000000000005"),
+      byId("00000000-0000-4000-8000-000000000008"),
+    ],
+    styling_tip:
+      "Fasten only the middle two cardigan buttons so the ecru tee softens the navy pleated waist line beside leather loafers.",
+    created_at: "2026-12-29T12:00:00.000Z",
+  },
+  {
+    id: "10000000-0000-4000-8000-000000000003",
+    title: "Warm Evening Espresso",
+    occasion: "Date Night",
+    weather: "Hot & Humid",
+    item_ids: [
+      "00000000-0000-4000-8000-000000000001",
+      "00000000-0000-4000-8000-000000000002",
+      "00000000-0000-4000-8000-000000000008",
+      "00000000-0000-4000-8000-000000000004",
+    ],
+    items: [
+      byId("00000000-0000-4000-8000-000000000001"),
+      byId("00000000-0000-4000-8000-000000000002"),
+      byId("00000000-0000-4000-8000-000000000008"),
+      byId("00000000-0000-4000-8000-000000000004"),
+    ],
+    styling_tip:
+      "Echo the espresso watch strap directly in your penny loafers while keeping the torso airy in stone and olive.",
+    created_at: "2026-12-30T12:00:00.000Z",
+  },
+  {
+    id: "10000000-0000-4000-8000-000000000004",
+    title: "Minimal Weekend Carryall",
+    occasion: "Casual Errands",
+    weather: "Hot & Humid",
+    item_ids: [
+      "00000000-0000-4000-8000-000000000003",
+      "00000000-0000-4000-8000-000000000005",
+      "00000000-0000-4000-8000-000000000006",
+      "00000000-0000-4000-8000-000000000009",
+    ],
+    items: [
+      byId("00000000-0000-4000-8000-000000000003"),
+      byId("00000000-0000-4000-8000-000000000005"),
+      byId("00000000-0000-4000-8000-000000000006"),
+      byId("00000000-0000-4000-8000-000000000009"),
+    ],
+    styling_tip:
+      "Anchor relaxed errands with clean navy pleats and balance the sand tote against neutral white leather sneakers.",
+    created_at: "2026-12-31T12:00:00.000Z",
+  },
+];
+
+export const DEMO_AUDIT: WardrobeAuditResult = {
+  summary:
+    "Your archive forms a cohesive neutral-earth capsule anchored by olive, sand, ecru, and navy. Tops and rain-ready outerwear are the fastest levers to multiply daily rotation.",
+  total_items: DEMO_WARDROBE.length,
+  category_counts: [
+    { category: "top", count: 1 },
+    { category: "bottom", count: 2 },
+    { category: "outerwear", count: 2 },
+    { category: "shoes", count: 2 },
+    { category: "accessory", count: 2 },
+  ],
+  color_palette: [
+    { color: "sand", count: 2, percentage: 22 },
+    { color: "ecru", count: 2, percentage: 22 },
+    { color: "espresso", count: 2, percentage: 22 },
+    { color: "olive", count: 1, percentage: 11 },
+    { color: "navy", count: 1, percentage: 11 },
+    { color: "charcoal", count: 1, percentage: 11 },
+  ],
+  stop_buying: [
+    {
+      label: "Mid-weight neutral layers",
+      reason:
+        "Olive twill overshirt and charcoal merino cardigan cover the same transition-weather slot.",
+    },
+    {
+      label: "Warm-sand accessories & trousers",
+      reason:
+        "Stone trousers and the sand canvas tote already anchor your neutral warm palette.",
+    },
+  ],
+  missing_pieces: [
+    {
+      item: "Pale Blue Oxford Shirt",
+      category: "top",
+      why: "Adds a crisp collared layer that lifts chinos and trousers straight into office readiness.",
+      unlocks: "Pairs with Navy Chinos, Stone Trousers, Charcoal Cardigan",
+    },
+    {
+      item: "Water-Resistant Shell Jacket",
+      category: "outerwear",
+      why: "Covers sudden tropical downpours without sacrificing clean minimalist lines.",
+      unlocks: "Pairs with Ecru Tee, Navy Chinos, White Low-Tops",
+    },
+    {
+      item: "Dark Leather Belt",
+      category: "accessory",
+      why: "Ties espresso loafers and dress watch together whenever shirts are tucked.",
+      unlocks: "Pairs with Stone Trousers, Navy Chinos, Espresso Loafers",
+    },
+  ],
+};
+
+export const DEMO_WARDROBE_INSIGHT =
+  "Your garments form a tight neutral-earth capsule. Adding a pale blue Oxford shirt bridges casual days into polished office looks immediately.";
