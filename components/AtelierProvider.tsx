@@ -146,6 +146,7 @@ export function AtelierProvider({ children }: { children: React.ReactNode }) {
     setMasked(null);
     setAuthSource(null);
     setAuthMode("unauthenticated");
+    setClosetVersion((v) => v + 1);
     showToast("Session cleared — keys wiped from cookie");
   }, [showToast]);
 

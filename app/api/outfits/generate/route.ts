@@ -18,9 +18,9 @@ export async function POST(request: NextRequest) {
   try {
     const resolved = await resolveCredentials();
     if (!resolved) throw new AuthError();
-    const { databaseUrl, nvidiaApiKey, stylistModel } = resolved.creds;
+    const { databaseUrl, nvidiaApiKey, aiProvider, stylistModel } = resolved.creds;
     const sql = createDbClient(databaseUrl);
-    const nvidia = createNvidiaClient(nvidiaApiKey);
+    const nvidia = createNvidiaClient(nvidiaApiKey, aiProvider);
 
     const body = (await request.json()) as {
       occasion?: string;

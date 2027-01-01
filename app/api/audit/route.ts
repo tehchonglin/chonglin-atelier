@@ -26,9 +26,9 @@ export async function POST() {
   try {
     const resolved = await resolveCredentials();
     if (!resolved) throw new AuthError();
-    const { databaseUrl, nvidiaApiKey, stylistModel } = resolved.creds;
+    const { databaseUrl, nvidiaApiKey, aiProvider, stylistModel } = resolved.creds;
     const sql = createDbClient(databaseUrl);
-    const nvidia = createNvidiaClient(nvidiaApiKey);
+    const nvidia = createNvidiaClient(nvidiaApiKey, aiProvider);
 
     const rows = (await sql`
       SELECT * FROM wardrobe_items ORDER BY created_at DESC

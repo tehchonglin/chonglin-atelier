@@ -3,11 +3,13 @@ import { createDbClient, ensureSchema } from "@/lib/db";
 import {
   detectAiProvider,
   getDefaultModels,
+  type AiProvider,
 } from "@/lib/nvidia";
 import { maskSession, resolveCredentials, setSessionCookie } from "@/lib/session";
 
 interface ConnectBody {
   nvidiaApiKey?: string;
+  aiProvider?: AiProvider;
   databaseUrl?: string;
   blobToken?: string;
   visionModel?: string;
@@ -27,7 +29,14 @@ export async function POST(request: NextRequest) {
     const blobToken =
       String(body.blobToken || "").trim() || existing?.creds.blobToken || "";
 
-    const provider = detectAiProvider(nvidiaApiKey);
+    const provider: AiProvider =
+      body.aiProvider === "gemini" || body.aiProvider === "nvidia"
+        ? body.aiProvider
+        : /^(AIza|AQ\.)/i.test(nvidiaApiKey)
+          ? "gemini"
+          : existing?.creds.aiProvider && !String(body.nvidiaApiKey || "").trim()
+            ? existing.creds.aiProvider
+            : detectAiProvider(nvidiaApiKey);
     const providerDefaults = getDefaultModels(provider);
 
     const rawVision = String(body.visionModel || "").trim();
@@ -37,9 +46,10 @@ export async function POST(request: NextRequest) {
     const isNvidiaMismatch =
       provider === "nvidia" && /^gemini/i.test(rawVision);
 
+    const existingProvider = existing?.creds.aiProvider ?? (existing ? detectAiProvider(existing.creds.nvidiaApiKey) : null);
     const visionModel =
       !rawVision || isGeminiMismatch || isNvidiaMismatch
-        ? (existing && detectAiProvider(existing.creds.nvidiaApiKey) === provider
+        ? (existing && existingProvider === provider
             ? existing.creds.visionModel
             : providerDefaults.visionModel)
         : rawVision;
@@ -47,7 +57,7 @@ export async function POST(request: NextRequest) {
       !rawStylist ||
       (provider === "gemini" && rawStylist.includes("/")) ||
       (provider === "nvidia" && /^gemini/i.test(rawStylist))
-        ? (existing && detectAiProvider(existing.creds.nvidiaApiKey) === provider
+        ? (existing && existingProvider === provider
             ? existing.creds.stylistModel
             : providerDefaults.stylistModel)
         : rawStylist;
@@ -83,6 +93,7 @@ export async function POST(request: NextRequest) {
 
     const creds = {
       nvidiaApiKey,
+      aiProvider: provider,
       databaseUrl,
       blobToken,
       visionModel,

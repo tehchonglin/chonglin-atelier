@@ -16,7 +16,7 @@ export const STYLIST_MODEL = DEFAULT_STYLIST_MODEL;
 
 export function detectAiProvider(apiKey: string): AiProvider {
   const trimmed = apiKey.trim();
-  if (/^AIza/i.test(trimmed)) return "gemini";
+  if (/^(AIza|AQ\.)/i.test(trimmed)) return "gemini";
   return "nvidia";
 }
 
@@ -44,11 +44,14 @@ export function isNvidiaConfigured(): boolean {
 
 /**
  * Creates an ephemeral per-request OpenAI SDK client targeting either
- * Google Gemini's OpenAI-compatible endpoint (AIza... keys) or NVIDIA NIM.
+ * Google Gemini's OpenAI-compatible endpoint or NVIDIA NIM.
  */
-export function createAiClient(apiKey: string): OpenAI {
+export function createAiClient(
+  apiKey: string,
+  explicitProvider?: AiProvider,
+): OpenAI {
   const trimmed = apiKey.trim();
-  const provider = detectAiProvider(trimmed);
+  const provider = explicitProvider ?? detectAiProvider(trimmed);
   return new OpenAI({
     baseURL:
       provider === "gemini"

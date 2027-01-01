@@ -5,8 +5,8 @@ import { ChevronRight, Eye, EyeOff, Lock } from "lucide-react";
 import {
   DEFAULT_STYLIST_MODEL,
   DEFAULT_VISION_MODEL,
-  detectAiProvider,
   getDefaultModels,
+  type AiProvider,
 } from "@/lib/nvidia";
 import { useAtelier } from "@/components/AtelierProvider";
 import type { MaskedSession } from "@/lib/session";
@@ -24,6 +24,9 @@ export function AuthGate() {
   const isEditing = editingKeys && masked !== null;
 
   const [nvidiaApiKey, setNvidiaApiKey] = useState("");
+  const [aiProvider, setAiProvider] = useState<AiProvider>(
+    isEditing ? masked.aiProvider : "nvidia",
+  );
   const [databaseUrl, setDatabaseUrl] = useState("");
   const [blobToken, setBlobToken] = useState("");
   const [visionModel, setVisionModel] = useState(
@@ -43,26 +46,30 @@ export function AuthGate() {
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<"idle" | "checking" | "done" | "error">("idle");
 
-  const handleAiKeyChange = (value: string) => {
-    setNvidiaApiKey(value);
-    const trimmed = value.trim();
-    if (!trimmed) return;
-    if (/^AIza/i.test(trimmed) && visionModel.includes("/")) {
-      const defaults = getDefaultModels("gemini");
+  const selectProvider = (next: AiProvider) => {
+    setAiProvider(next);
+    const defaults = getDefaultModels(next);
+    if (next === "gemini" && (visionModel.includes("/") || !visionModel.trim())) {
       setVisionModel(defaults.visionModel);
       setStylistModel(defaults.stylistModel);
-    } else if (/^nvapi-/i.test(trimmed) && /^gemini/i.test(visionModel)) {
-      const defaults = getDefaultModels("nvidia");
+    } else if (next === "nvidia" && (/^gemini/i.test(visionModel) || !visionModel.trim())) {
       setVisionModel(defaults.visionModel);
       setStylistModel(defaults.stylistModel);
     }
   };
 
-  const detectedProvider = nvidiaApiKey.trim()
-    ? detectAiProvider(nvidiaApiKey)
-    : isEditing
-      ? masked.aiProvider
-      : null;
+  const handleAiKeyChange = (value: string) => {
+    setNvidiaApiKey(value);
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    if (/^(AIza|AQ\.)/i.test(trimmed)) {
+      selectProvider("gemini");
+    } else if (/^nvapi-/i.test(trimmed)) {
+      selectProvider("nvidia");
+    }
+  };
+
+  const detectedProvider = aiProvider;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,15 +84,17 @@ export function AuthGate() {
     setStep("checking");
 
     try {
+      const defaults = getDefaultModels(aiProvider);
       const res = await fetch("/api/auth/connect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nvidiaApiKey: nvidiaApiKey.trim(),
+          aiProvider,
           databaseUrl: databaseUrl.trim(),
           blobToken: blobToken.trim(),
-          visionModel: visionModel.trim() || DEFAULT_VISION_MODEL,
-          stylistModel: stylistModel.trim() || DEFAULT_STYLIST_MODEL,
+          visionModel: visionModel.trim() || defaults.visionModel,
+          stylistModel: stylistModel.trim() || defaults.stylistModel,
           autoInitSchema,
         }),
       });
@@ -140,11 +149,11 @@ export function AuthGate() {
           </p>
         </div>
 
-        <form className="auth-form" onSubmit={handleSubmit}>
+        <form className="auth-form" autoComplete="off" onSubmit={handleSubmit}>
           <div className="cred-field">
             <div className="cred-label-row">
               <label className="cred-label" htmlFor="keyNvidia">
-                AI API Key (NVIDIA or Gemini)
+                AI Provider &amp; API Key
               </label>
               <a
                 className="cred-hint"
@@ -156,27 +165,54 @@ export function AuthGate() {
                 target="_blank"
                 rel="noreferrer"
               >
-                {isEditing
-                  ? detectedProvider === "gemini"
-                    ? "Gemini · Keep blank"
-                    : detectedProvider === "nvidia"
-                      ? "NVIDIA · Keep blank"
-                      : "Keep blank to reuse"
-                  : detectedProvider === "gemini"
-                    ? "Detected: Google Gemini ↗"
-                    : "NVIDIA / AI Studio ↗"}
+                {detectedProvider === "gemini"
+                  ? isEditing
+                    ? "aistudio.google.com · Blank keeps"
+                    : "aistudio.google.com ↗"
+                  : isEditing
+                    ? "build.nvidia.com · Blank keeps"
+                    : "build.nvidia.com ↗"}
               </a>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="AI provider"
+              style={{ display: "flex", gap: 8, marginBottom: 8 }}
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={aiProvider === "nvidia"}
+                className={`pa-btn ${aiProvider === "nvidia" ? "pa-btn-primary" : "pa-btn-soft"}`}
+                style={{ flex: 1, minHeight: 34, fontSize: 13 }}
+                onClick={() => selectProvider("nvidia")}
+              >
+                NVIDIA NIM
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={aiProvider === "gemini"}
+                className={`pa-btn ${aiProvider === "gemini" ? "pa-btn-primary" : "pa-btn-soft"}`}
+                style={{ flex: 1, minHeight: 34, fontSize: 13 }}
+                onClick={() => selectProvider("gemini")}
+              >
+                Google Gemini
+              </button>
             </div>
             <div className="cred-input-wrap">
               <input
                 id="keyNvidia"
+                name="atelier_ai_key"
                 type={showNvidia ? "text" : "password"}
-                autoComplete="off"
+                autoComplete="new-password"
                 spellCheck={false}
                 placeholder={
                   isEditing
                     ? `Current: ${masked.nvidiaMasked}`
-                    : "nvapi-… or AIza…"
+                    : aiProvider === "gemini"
+                      ? "AIza… or AQ.…"
+                      : "nvapi-…"
                 }
                 value={nvidiaApiKey}
                 onChange={(e) => handleAiKeyChange(e.target.value)}
@@ -202,8 +238,9 @@ export function AuthGate() {
             <div className="cred-input-wrap">
               <input
                 id="keyDb"
+                name="atelier_db_url"
                 type={showDb ? "text" : "password"}
-                autoComplete="off"
+                autoComplete="new-password"
                 spellCheck={false}
                 placeholder={
                   isEditing
@@ -234,8 +271,9 @@ export function AuthGate() {
             <div className="cred-input-wrap">
               <input
                 id="keyBlob"
+                name="atelier_blob_token"
                 type={showBlob ? "text" : "password"}
-                autoComplete="off"
+                autoComplete="new-password"
                 spellCheck={false}
                 placeholder={
                   isEditing

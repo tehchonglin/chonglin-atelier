@@ -19,6 +19,7 @@ export interface SessionCredentials {
   nvidiaApiKey: string;
   databaseUrl: string;
   blobToken: string;
+  aiProvider?: AiProvider;
   visionModel: string;
   stylistModel: string;
 }
@@ -65,12 +66,19 @@ export function decryptCredentials(token: string): SessionCredentials | null {
     const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
     const parsed = JSON.parse(decrypted) as Partial<SessionCredentials>;
     if (!parsed.nvidiaApiKey || !parsed.databaseUrl || !parsed.blobToken) return null;
+    const nvidiaApiKey = String(parsed.nvidiaApiKey).trim();
+    const aiProvider: AiProvider =
+      parsed.aiProvider === "gemini" || parsed.aiProvider === "nvidia"
+        ? parsed.aiProvider
+        : detectAiProvider(nvidiaApiKey);
+    const defaults = getDefaultModels(aiProvider);
     return {
-      nvidiaApiKey: String(parsed.nvidiaApiKey).trim(),
+      nvidiaApiKey,
       databaseUrl: String(parsed.databaseUrl).trim(),
       blobToken: String(parsed.blobToken).trim(),
-      visionModel: String(parsed.visionModel || DEFAULT_VISION_MODEL).trim() || DEFAULT_VISION_MODEL,
-      stylistModel: String(parsed.stylistModel || DEFAULT_STYLIST_MODEL).trim() || DEFAULT_STYLIST_MODEL,
+      aiProvider,
+      visionModel: String(parsed.visionModel || defaults.visionModel).trim() || defaults.visionModel,
+      stylistModel: String(parsed.stylistModel || defaults.stylistModel).trim() || defaults.stylistModel,
     };
   } catch {
     return null;
@@ -94,6 +102,7 @@ export function clearSessionCookie(response: NextResponse): void {
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 0,
+    expires: new Date(0),
   });
 }
 
@@ -146,14 +155,20 @@ export function extractDbHost(databaseUrl: string): string {
 }
 
 export function maskSession(creds: SessionCredentials): MaskedSession {
-  const aiProvider = detectAiProvider(creds.nvidiaApiKey);
+  const aiProvider: AiProvider =
+    creds.aiProvider === "gemini" || creds.aiProvider === "nvidia"
+      ? creds.aiProvider
+      : detectAiProvider(creds.nvidiaApiKey);
+  const keyPrefix =
+    aiProvider === "gemini"
+      ? /^AQ\./i.test(creds.nvidiaApiKey.trim())
+        ? "AQ."
+        : "AIza"
+      : "nvapi-";
   return {
     dbHost: extractDbHost(creds.databaseUrl),
     blobMasked: maskSecret(creds.blobToken, "vercel_blob_rw_"),
-    nvidiaMasked: maskSecret(
-      creds.nvidiaApiKey,
-      aiProvider === "gemini" ? "AIza" : "nvapi-",
-    ),
+    nvidiaMasked: maskSecret(creds.nvidiaApiKey, keyPrefix),
     aiProvider,
     visionModel: creds.visionModel,
     stylistModel: creds.stylistModel,

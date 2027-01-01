@@ -69,8 +69,9 @@ async function autoTagGarment(
   apiKey: string,
   visionModel: string,
   base64DataUrl: string,
+  aiProvider?: "nvidia" | "gemini",
 ): Promise<VisionTagResult> {
-  const nvidia = createNvidiaClient(apiKey);
+  const nvidia = createNvidiaClient(apiKey, aiProvider);
   const response = await nvidia.chat.completions.create({
     model: visionModel,
     temperature: 0.2,
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest) {
   try {
     const resolved = await resolveCredentials();
     if (!resolved) throw new AuthError();
-    const { databaseUrl, blobToken, nvidiaApiKey, visionModel } = resolved.creds;
+    const { databaseUrl, blobToken, nvidiaApiKey, aiProvider, visionModel } = resolved.creds;
     blobTokenForCleanup = blobToken;
     const sql = createDbClient(databaseUrl);
 
@@ -176,7 +177,7 @@ export async function POST(request: NextRequest) {
     uploadedUrl = blob.url;
 
     const base64DataUrl = `data:${file.type};base64,${buffer.toString("base64")}`;
-    const tagged = await autoTagGarment(nvidiaApiKey, visionModel, base64DataUrl);
+    const tagged = await autoTagGarment(nvidiaApiKey, visionModel, base64DataUrl, aiProvider);
 
     const overrideName = formData.get("name")?.toString().trim();
     const overrideCategory = formData.get("category")?.toString().trim();
