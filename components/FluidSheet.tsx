@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 function projectVelocity(velocityPxPerSec: number, decelerationRate = 0.992): number {
   return ((velocityPxPerSec / 1000) * decelerationRate) / (1 - decelerationRate);
@@ -28,6 +29,11 @@ export function FluidSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const dragRef = useRef({
     active: false,
     pointerId: -1,
@@ -59,7 +65,7 @@ export function FluidSheet({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !mounted) return null;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button, input, select, textarea, a, label")) {
@@ -123,7 +129,7 @@ export function FluidSheet({
     }
   };
 
-  return (
+  return createPortal(
     <div
       ref={backdropRef}
       className="pa-backdrop"
@@ -145,6 +151,7 @@ export function FluidSheet({
         <div className="sheet-handle" aria-hidden="true" />
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

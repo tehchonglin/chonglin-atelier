@@ -1407,7 +1407,7 @@ a.cred-hint:hover {
 .pa-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 400;
+  z-index: 500;
   background: var(--scrim);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
@@ -1739,7 +1739,7 @@ a.cred-hint:hover {
   .wordmark { padding: 8px 13px; font-size: 14px; }
   .account-pill { padding: 0 11px; min-height: 36px; font-size: 12px; max-width: 126px; }
   .top-actions .pa-btn-primary { min-height: 36px; padding: 0 13px; font-size: 12.5px; }
-  .main { padding: 10px 14px 92px; }
+  .main { padding: 10px 14px calc(104px + env(safe-area-inset-bottom, 0px)); }
   .masonry { column-count: 2; column-gap: 12px; }
   .pin { margin-bottom: 16px; }
   .search-pill { width: 100%; }
@@ -1747,15 +1747,20 @@ a.cred-hint:hover {
   .shuffles-stage { height: 240px; }
   .pairs-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pa-backdrop { align-items: end; padding: 0; }
-  .pa-sheet { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
-  .pa-toast { bottom: 82px; }
+  .pa-sheet {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    max-height: 92dvh;
+    padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+  .pa-toast { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); }
   .mobile-dock {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     position: fixed;
     left: 14px;
     right: 14px;
-    bottom: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     background: var(--glass);
     backdrop-filter: var(--blur-chrome);
     -webkit-backdrop-filter: var(--blur-chrome);
