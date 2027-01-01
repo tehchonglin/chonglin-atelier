@@ -1,7 +1,13 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import type { NextResponse } from "next/server";
-import { DEFAULT_STYLIST_MODEL, DEFAULT_VISION_MODEL } from "@/lib/nvidia";
+import {
+  DEFAULT_STYLIST_MODEL,
+  DEFAULT_VISION_MODEL,
+  detectAiProvider,
+  getDefaultModels,
+  type AiProvider,
+} from "@/lib/nvidia";
 
 export const SESSION_COOKIE_NAME = "ca_session";
 const SESSION_MAX_AGE = 60 * 60 * 24 * 30; // 30 days
@@ -21,6 +27,7 @@ export interface MaskedSession {
   dbHost: string;
   blobMasked: string;
   nvidiaMasked: string;
+  aiProvider: AiProvider;
   visionModel: string;
   stylistModel: string;
 }
@@ -102,16 +109,18 @@ export async function resolveCredentials(): Promise<ResolvedSession | null> {
 
   const databaseUrl = process.env.DATABASE_URL?.trim();
   const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
-  const nvidiaApiKey = process.env.NVIDIA_API_KEY?.trim();
+  const nvidiaApiKey =
+    process.env.NVIDIA_API_KEY?.trim() || process.env.GEMINI_API_KEY?.trim();
 
   if (databaseUrl && blobToken && nvidiaApiKey) {
+    const defaults = getDefaultModels(detectAiProvider(nvidiaApiKey));
     return {
       creds: {
         databaseUrl,
         blobToken,
         nvidiaApiKey,
-        visionModel: process.env.VISION_MODEL?.trim() || DEFAULT_VISION_MODEL,
-        stylistModel: process.env.STYLIST_MODEL?.trim() || DEFAULT_STYLIST_MODEL,
+        visionModel: process.env.VISION_MODEL?.trim() || defaults.visionModel,
+        stylistModel: process.env.STYLIST_MODEL?.trim() || defaults.stylistModel,
       },
       source: "env",
     };
@@ -137,10 +146,15 @@ export function extractDbHost(databaseUrl: string): string {
 }
 
 export function maskSession(creds: SessionCredentials): MaskedSession {
+  const aiProvider = detectAiProvider(creds.nvidiaApiKey);
   return {
     dbHost: extractDbHost(creds.databaseUrl),
     blobMasked: maskSecret(creds.blobToken, "vercel_blob_rw_"),
-    nvidiaMasked: maskSecret(creds.nvidiaApiKey, "nvapi-"),
+    nvidiaMasked: maskSecret(
+      creds.nvidiaApiKey,
+      aiProvider === "gemini" ? "AIza" : "nvapi-",
+    ),
+    aiProvider,
     visionModel: creds.visionModel,
     stylistModel: creds.stylistModel,
   };

@@ -90,7 +90,11 @@ export function AccountSheet() {
 
         <div className="conn-card">
           <div className="conn-info">
-            <span className="conn-name">NVIDIA NIM</span>
+            <span className="conn-name">
+              {isConnected && masked.aiProvider === "gemini"
+                ? "Google Gemini"
+                : "NVIDIA NIM"}
+            </span>
             <span className="conn-val">
               {isConnected
                 ? `${masked.nvidiaMasked} · ${masked.visionModel.split("/").pop()}`

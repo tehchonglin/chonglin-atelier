@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createDbClient, ensureSchema } from "@/lib/db";
-import { DEFAULT_STYLIST_MODEL, DEFAULT_VISION_MODEL } from "@/lib/nvidia";
+import {
+  detectAiProvider,
+  getDefaultModels,
+} from "@/lib/nvidia";
 import { maskSession, resolveCredentials, setSessionCookie } from "@/lib/session";
 
 interface ConnectBody {
@@ -23,14 +26,32 @@ export async function POST(request: NextRequest) {
       String(body.databaseUrl || "").trim() || existing?.creds.databaseUrl || "";
     const blobToken =
       String(body.blobToken || "").trim() || existing?.creds.blobToken || "";
+
+    const provider = detectAiProvider(nvidiaApiKey);
+    const providerDefaults = getDefaultModels(provider);
+
+    const rawVision = String(body.visionModel || "").trim();
+    const rawStylist = String(body.stylistModel || "").trim();
+    const isGeminiMismatch =
+      provider === "gemini" && rawVision.includes("/");
+    const isNvidiaMismatch =
+      provider === "nvidia" && /^gemini/i.test(rawVision);
+
     const visionModel =
-      String(body.visionModel || "").trim() ||
-      existing?.creds.visionModel ||
-      DEFAULT_VISION_MODEL;
+      !rawVision || isGeminiMismatch || isNvidiaMismatch
+        ? (existing && detectAiProvider(existing.creds.nvidiaApiKey) === provider
+            ? existing.creds.visionModel
+            : providerDefaults.visionModel)
+        : rawVision;
     const stylistModel =
-      String(body.stylistModel || "").trim() ||
-      existing?.creds.stylistModel ||
-      DEFAULT_STYLIST_MODEL;
+      !rawStylist ||
+      (provider === "gemini" && rawStylist.includes("/")) ||
+      (provider === "nvidia" && /^gemini/i.test(rawStylist))
+        ? (existing && detectAiProvider(existing.creds.nvidiaApiKey) === provider
+            ? existing.creds.stylistModel
+            : providerDefaults.stylistModel)
+        : rawStylist;
+
     const autoInitSchema =
       typeof body.autoInitSchema === "boolean"
         ? body.autoInitSchema
@@ -38,7 +59,7 @@ export async function POST(request: NextRequest) {
 
     if (!nvidiaApiKey || !databaseUrl || !blobToken) {
       return NextResponse.json(
-        { error: "NVIDIA API key, Neon Postgres URL, and Vercel Blob token are all required." },
+        { error: "AI API key (NVIDIA or Gemini), Neon Postgres URL, and Vercel Blob token are all required." },
         { status: 400 },
       );
     }

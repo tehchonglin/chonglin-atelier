@@ -2,7 +2,12 @@
 
 import React, { useState } from "react";
 import { ChevronRight, Eye, EyeOff, Lock } from "lucide-react";
-import { DEFAULT_STYLIST_MODEL, DEFAULT_VISION_MODEL } from "@/lib/nvidia";
+import {
+  DEFAULT_STYLIST_MODEL,
+  DEFAULT_VISION_MODEL,
+  detectAiProvider,
+  getDefaultModels,
+} from "@/lib/nvidia";
 import { useAtelier } from "@/components/AtelierProvider";
 import type { MaskedSession } from "@/lib/session";
 
@@ -38,12 +43,33 @@ export function AuthGate() {
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState<"idle" | "checking" | "done" | "error">("idle");
 
+  const handleAiKeyChange = (value: string) => {
+    setNvidiaApiKey(value);
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    if (/^AIza/i.test(trimmed) && visionModel.includes("/")) {
+      const defaults = getDefaultModels("gemini");
+      setVisionModel(defaults.visionModel);
+      setStylistModel(defaults.stylistModel);
+    } else if (/^nvapi-/i.test(trimmed) && /^gemini/i.test(visionModel)) {
+      const defaults = getDefaultModels("nvidia");
+      setVisionModel(defaults.visionModel);
+      setStylistModel(defaults.stylistModel);
+    }
+  };
+
+  const detectedProvider = nvidiaApiKey.trim()
+    ? detectAiProvider(nvidiaApiKey)
+    : isEditing
+      ? masked.aiProvider
+      : null;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
     if (!isEditing && (!nvidiaApiKey.trim() || !databaseUrl.trim() || !blobToken.trim())) {
-      setError("Enter your NVIDIA NIM key, Neon Postgres URL, and Vercel Blob token.");
+      setError("Enter your AI API key (NVIDIA or Gemini), Neon Postgres URL, and Vercel Blob token.");
       return;
     }
 
@@ -117,14 +143,28 @@ export function AuthGate() {
         <form className="auth-form" onSubmit={handleSubmit}>
           <div className="cred-field">
             <div className="cred-label-row">
-              <label className="cred-label" htmlFor="keyNvidia">NVIDIA NIM API Key</label>
+              <label className="cred-label" htmlFor="keyNvidia">
+                AI API Key (NVIDIA or Gemini)
+              </label>
               <a
                 className="cred-hint"
-                href="https://build.nvidia.com"
+                href={
+                  detectedProvider === "gemini"
+                    ? "https://aistudio.google.com/apikey"
+                    : "https://build.nvidia.com"
+                }
                 target="_blank"
                 rel="noreferrer"
               >
-                {isEditing ? "Keep blank to reuse" : "build.nvidia.com ↗"}
+                {isEditing
+                  ? detectedProvider === "gemini"
+                    ? "Gemini · Keep blank"
+                    : detectedProvider === "nvidia"
+                      ? "NVIDIA · Keep blank"
+                      : "Keep blank to reuse"
+                  : detectedProvider === "gemini"
+                    ? "Detected: Google Gemini ↗"
+                    : "NVIDIA / AI Studio ↗"}
               </a>
             </div>
             <div className="cred-input-wrap">
@@ -136,15 +176,15 @@ export function AuthGate() {
                 placeholder={
                   isEditing
                     ? `Current: ${masked.nvidiaMasked}`
-                    : "nvapi-xxxxxxxxxxxxxxxxxxxx"
+                    : "nvapi-… or AIza…"
                 }
                 value={nvidiaApiKey}
-                onChange={(e) => setNvidiaApiKey(e.target.value)}
+                onChange={(e) => handleAiKeyChange(e.target.value)}
               />
               <button
                 type="button"
                 className="eye-btn"
-                aria-label={showNvidia ? "Hide NVIDIA API key" : "Show NVIDIA API key"}
+                aria-label={showNvidia ? "Hide AI API key" : "Show AI API key"}
                 onClick={() => setShowNvidia((v) => !v)}
               >
                 {showNvidia ? <EyeOff size={16} /> : <Eye size={16} />}

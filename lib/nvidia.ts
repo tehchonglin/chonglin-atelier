@@ -1,27 +1,64 @@
 import OpenAI from "openai";
 
+export type AiProvider = "nvidia" | "gemini";
+
 export const DEFAULT_VISION_MODEL =
   process.env.VISION_MODEL?.trim() || "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
 export const DEFAULT_STYLIST_MODEL =
   process.env.STYLIST_MODEL?.trim() || "nvidia/nemotron-3.5-lightning-30b-a3b";
 
+export const DEFAULT_GEMINI_MODEL =
+  process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+
 export const VISION_MODEL = DEFAULT_VISION_MODEL;
 export const STYLIST_MODEL = DEFAULT_STYLIST_MODEL;
 
+export function detectAiProvider(apiKey: string): AiProvider {
+  const trimmed = apiKey.trim();
+  if (/^AIza/i.test(trimmed)) return "gemini";
+  return "nvidia";
+}
+
+export function getDefaultModels(provider: AiProvider): {
+  visionModel: string;
+  stylistModel: string;
+} {
+  if (provider === "gemini") {
+    return {
+      visionModel: DEFAULT_GEMINI_MODEL,
+      stylistModel: DEFAULT_GEMINI_MODEL,
+    };
+  }
+  return {
+    visionModel: DEFAULT_VISION_MODEL,
+    stylistModel: DEFAULT_STYLIST_MODEL,
+  };
+}
+
 export function isNvidiaConfigured(): boolean {
-  return Boolean(process.env.NVIDIA_API_KEY?.trim());
+  return Boolean(
+    process.env.NVIDIA_API_KEY?.trim() || process.env.GEMINI_API_KEY?.trim(),
+  );
 }
 
 /**
- * Creates an ephemeral per-request OpenAI SDK client targeting NVIDIA NIM.
+ * Creates an ephemeral per-request OpenAI SDK client targeting either
+ * Google Gemini's OpenAI-compatible endpoint (AIza... keys) or NVIDIA NIM.
  */
-export function createNvidiaClient(apiKey: string): OpenAI {
+export function createAiClient(apiKey: string): OpenAI {
+  const trimmed = apiKey.trim();
+  const provider = detectAiProvider(trimmed);
   return new OpenAI({
-    baseURL: "https://integrate.api.nvidia.com/v1",
-    apiKey: apiKey.trim(),
+    baseURL:
+      provider === "gemini"
+        ? "https://generativelanguage.googleapis.com/v1beta/openai/"
+        : "https://integrate.api.nvidia.com/v1",
+    apiKey: trimmed,
   });
 }
+
+export const createNvidiaClient = createAiClient;
 
 /**
  * Extracts and parses JSON from LLM output, stripping optional reasoning tags
