@@ -22,6 +22,7 @@ interface AtelierContextValue {
   authMode: AuthMode;
   authSource: "cookie" | "env" | null;
   masked: MaskedSession | null;
+  editingKeys: boolean;
   closetVersion: number;
   uploadOpen: boolean;
   accountOpen: boolean;
@@ -31,6 +32,7 @@ interface AtelierContextValue {
   setAuthenticated: (masked: MaskedSession, source?: "cookie" | "env") => void;
   enterDemo: () => void;
   openAuthGate: () => void;
+  cancelEditKeys: () => void;
   signOut: () => Promise<void>;
   openUpload: () => void;
   closeUpload: () => void;
@@ -46,6 +48,7 @@ export function AtelierProvider({ children }: { children: React.ReactNode }) {
   const [authMode, setAuthMode] = useState<AuthMode>("loading");
   const [authSource, setAuthSource] = useState<"cookie" | "env" | null>(null);
   const [masked, setMasked] = useState<MaskedSession | null>(null);
+  const [editingKeys, setEditingKeys] = useState(false);
   const [closetVersion, setClosetVersion] = useState(0);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -102,6 +105,7 @@ export function AtelierProvider({ children }: { children: React.ReactNode }) {
     (nextMasked: MaskedSession, source: "cookie" | "env" = "cookie") => {
       setMasked(nextMasked);
       setAuthSource(source);
+      setEditingKeys(false);
       setAuthMode("authenticated");
       setClosetVersion((v) => v + 1);
     },
@@ -109,6 +113,7 @@ export function AtelierProvider({ children }: { children: React.ReactNode }) {
   );
 
   const enterDemo = useCallback(() => {
+    setEditingKeys(false);
     setAuthMode("demo");
     setAuthSource(null);
     setMasked(null);
@@ -118,8 +123,16 @@ export function AtelierProvider({ children }: { children: React.ReactNode }) {
   const openAuthGate = useCallback(() => {
     setAccountOpen(false);
     setUploadOpen(false);
+    setEditingKeys(authMode === "authenticated" && masked !== null);
     setAuthMode("unauthenticated");
-  }, []);
+  }, [authMode, masked]);
+
+  const cancelEditKeys = useCallback(() => {
+    if (masked) {
+      setEditingKeys(false);
+      setAuthMode("authenticated");
+    }
+  }, [masked]);
 
   const signOut = useCallback(async () => {
     try {
@@ -129,6 +142,7 @@ export function AtelierProvider({ children }: { children: React.ReactNode }) {
     }
     setAccountOpen(false);
     setUploadOpen(false);
+    setEditingKeys(false);
     setMasked(null);
     setAuthSource(null);
     setAuthMode("unauthenticated");
@@ -145,6 +159,7 @@ export function AtelierProvider({ children }: { children: React.ReactNode }) {
         authMode,
         authSource,
         masked,
+        editingKeys,
         closetVersion,
         uploadOpen,
         accountOpen,
@@ -154,6 +169,7 @@ export function AtelierProvider({ children }: { children: React.ReactNode }) {
         setAuthenticated,
         enterDemo,
         openAuthGate,
+        cancelEditKeys,
         signOut,
         openUpload: () => setUploadOpen(true),
         closeUpload: () => setUploadOpen(false),

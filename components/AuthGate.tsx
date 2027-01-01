@@ -7,15 +7,28 @@ import { useAtelier } from "@/components/AtelierProvider";
 import type { MaskedSession } from "@/lib/session";
 
 export function AuthGate() {
-  const { setAuthenticated, enterDemo, showToast } = useAtelier();
+  const {
+    editingKeys,
+    masked,
+    setAuthenticated,
+    enterDemo,
+    cancelEditKeys,
+    showToast,
+  } = useAtelier();
+
+  const isEditing = editingKeys && masked !== null;
 
   const [nvidiaApiKey, setNvidiaApiKey] = useState("");
   const [databaseUrl, setDatabaseUrl] = useState("");
   const [blobToken, setBlobToken] = useState("");
-  const [visionModel, setVisionModel] = useState(DEFAULT_VISION_MODEL);
-  const [stylistModel, setStylistModel] = useState(DEFAULT_STYLIST_MODEL);
-  const [autoInitSchema, setAutoInitSchema] = useState(true);
-  const [showOverrides, setShowOverrides] = useState(false);
+  const [visionModel, setVisionModel] = useState(
+    isEditing ? masked.visionModel : DEFAULT_VISION_MODEL,
+  );
+  const [stylistModel, setStylistModel] = useState(
+    isEditing ? masked.stylistModel : DEFAULT_STYLIST_MODEL,
+  );
+  const [autoInitSchema, setAutoInitSchema] = useState(!isEditing);
+  const [showOverrides, setShowOverrides] = useState(isEditing);
 
   const [showNvidia, setShowNvidia] = useState(false);
   const [showDb, setShowDb] = useState(false);
@@ -29,7 +42,7 @@ export function AuthGate() {
     e.preventDefault();
     setError(null);
 
-    if (!nvidiaApiKey.trim() || !databaseUrl.trim() || !blobToken.trim()) {
+    if (!isEditing && (!nvidiaApiKey.trim() || !databaseUrl.trim() || !blobToken.trim())) {
       setError("Enter your NVIDIA NIM key, Neon Postgres URL, and Vercel Blob token.");
       return;
     }
@@ -65,7 +78,11 @@ export function AuthGate() {
 
       setStep("done");
       setAuthenticated(data.masked, "cookie");
-      showToast("Signed in — encrypted HttpOnly session active");
+      showToast(
+        isEditing
+          ? "Keys & model overrides updated"
+          : "Signed in — encrypted HttpOnly session active",
+      );
     } catch {
       setStep("error");
       setError("Network error while verifying credentials.");
@@ -87,9 +104,13 @@ export function AuthGate() {
               AES-256 HttpOnly session
             </span>
           </div>
-          <h1 className="auth-title">Connect your own backend &amp; AI keys</h1>
+          <h1 className="auth-title">
+            {isEditing ? "Edit backend & AI keys" : "Connect your own backend & AI keys"}
+          </h1>
           <p className="auth-sub">
-            Publicly hosted with zero shared database. Plug in your free-tier credentials to unlock your private lookbook.
+            {isEditing
+              ? "Leave any secret field blank to keep your saved key. Update only what changed."
+              : "Publicly hosted with zero shared database. Plug in your free-tier credentials to unlock your private lookbook."}
           </p>
         </div>
 
@@ -103,7 +124,7 @@ export function AuthGate() {
                 target="_blank"
                 rel="noreferrer"
               >
-                build.nvidia.com ↗
+                {isEditing ? "Keep blank to reuse" : "build.nvidia.com ↗"}
               </a>
             </div>
             <div className="cred-input-wrap">
@@ -112,7 +133,11 @@ export function AuthGate() {
                 type={showNvidia ? "text" : "password"}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="nvapi-xxxxxxxxxxxxxxxxxxxx"
+                placeholder={
+                  isEditing
+                    ? `Current: ${masked.nvidiaMasked}`
+                    : "nvapi-xxxxxxxxxxxxxxxxxxxx"
+                }
                 value={nvidiaApiKey}
                 onChange={(e) => setNvidiaApiKey(e.target.value)}
               />
@@ -130,7 +155,9 @@ export function AuthGate() {
           <div className="cred-field">
             <div className="cred-label-row">
               <label className="cred-label" htmlFor="keyDb">Neon Postgres URL</label>
-              <span className="cred-hint">Free tier via neon.tech</span>
+              <span className="cred-hint">
+                {isEditing ? "Keep blank to reuse" : "Free tier via neon.tech"}
+              </span>
             </div>
             <div className="cred-input-wrap">
               <input
@@ -138,7 +165,11 @@ export function AuthGate() {
                 type={showDb ? "text" : "password"}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="postgresql://user:pass@ep-….neon.tech/neondb?sslmode=require"
+                placeholder={
+                  isEditing
+                    ? `Current: ${masked.dbHost}`
+                    : "postgresql://user:pass@ep-….neon.tech/neondb?sslmode=require"
+                }
                 value={databaseUrl}
                 onChange={(e) => setDatabaseUrl(e.target.value)}
               />
@@ -156,7 +187,9 @@ export function AuthGate() {
           <div className="cred-field">
             <div className="cred-label-row">
               <label className="cred-label" htmlFor="keyBlob">Vercel Blob Token</label>
-              <span className="cred-hint">BLOB_READ_WRITE_TOKEN</span>
+              <span className="cred-hint">
+                {isEditing ? "Keep blank to reuse" : "BLOB_READ_WRITE_TOKEN"}
+              </span>
             </div>
             <div className="cred-input-wrap">
               <input
@@ -164,7 +197,11 @@ export function AuthGate() {
                 type={showBlob ? "text" : "password"}
                 autoComplete="off"
                 spellCheck={false}
-                placeholder="vercel_blob_rw_xxxxxxxxxxxxxxxx"
+                placeholder={
+                  isEditing
+                    ? `Current: ${masked.blobMasked}`
+                    : "vercel_blob_rw_xxxxxxxxxxxxxxxx"
+                }
                 value={blobToken}
                 onChange={(e) => setBlobToken(e.target.value)}
               />
@@ -261,15 +298,29 @@ export function AuthGate() {
                 className="pa-btn pa-btn-primary"
                 disabled={submitting}
               >
-                {submitting ? "Verifying…" : "Connect & Sign in"}
+                {submitting
+                  ? "Verifying…"
+                  : isEditing
+                    ? "Save changes"
+                    : "Connect & Sign in"}
               </button>
-              <button
-                type="button"
-                className="pa-btn pa-btn-soft"
-                onClick={enterDemo}
-              >
-                Explore demo closet
-              </button>
+              {isEditing ? (
+                <button
+                  type="button"
+                  className="pa-btn pa-btn-soft"
+                  onClick={cancelEditKeys}
+                >
+                  Cancel
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="pa-btn pa-btn-soft"
+                  onClick={enterDemo}
+                >
+                  Explore demo closet
+                </button>
+              )}
             </div>
           </div>
         </form>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createDbClient, ensureSchema } from "@/lib/db";
 import { DEFAULT_STYLIST_MODEL, DEFAULT_VISION_MODEL } from "@/lib/nvidia";
-import { maskSession, setSessionCookie } from "@/lib/session";
+import { maskSession, resolveCredentials, setSessionCookie } from "@/lib/session";
 
 interface ConnectBody {
   nvidiaApiKey?: string;
@@ -15,12 +15,26 @@ interface ConnectBody {
 export async function POST(request: NextRequest) {
   try {
     const body = (await request.json()) as ConnectBody;
-    const nvidiaApiKey = String(body.nvidiaApiKey || "").trim();
-    const databaseUrl = String(body.databaseUrl || "").trim();
-    const blobToken = String(body.blobToken || "").trim();
-    const visionModel = String(body.visionModel || "").trim() || DEFAULT_VISION_MODEL;
-    const stylistModel = String(body.stylistModel || "").trim() || DEFAULT_STYLIST_MODEL;
-    const autoInitSchema = body.autoInitSchema !== false;
+    const existing = await resolveCredentials();
+
+    const nvidiaApiKey =
+      String(body.nvidiaApiKey || "").trim() || existing?.creds.nvidiaApiKey || "";
+    const databaseUrl =
+      String(body.databaseUrl || "").trim() || existing?.creds.databaseUrl || "";
+    const blobToken =
+      String(body.blobToken || "").trim() || existing?.creds.blobToken || "";
+    const visionModel =
+      String(body.visionModel || "").trim() ||
+      existing?.creds.visionModel ||
+      DEFAULT_VISION_MODEL;
+    const stylistModel =
+      String(body.stylistModel || "").trim() ||
+      existing?.creds.stylistModel ||
+      DEFAULT_STYLIST_MODEL;
+    const autoInitSchema =
+      typeof body.autoInitSchema === "boolean"
+        ? body.autoInitSchema
+        : !existing;
 
     if (!nvidiaApiKey || !databaseUrl || !blobToken) {
       return NextResponse.json(
