@@ -17,6 +17,7 @@ export function UploadSheet() {
     useAtelier();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [compressed, setCompressed] = useState<CompressedImage | null>(null);
   const [compressing, setCompressing] = useState(false);
@@ -166,15 +167,49 @@ export function UploadSheet() {
           ref={fileInputRef}
           type="file"
           accept="image/*"
+          hidden
+          onChange={(e) => {
+            void handleFile(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
           capture="environment"
           hidden
-          onChange={(e) => void handleFile(e.target.files?.[0])}
+          onChange={(e) => {
+            void handleFile(e.target.files?.[0]);
+            e.target.value = "";
+          }}
         />
         <Upload size={26} aria-hidden="true" />
-        <strong>{compressing ? "Compressing to WebP…" : "Drop photo or open camera"}</strong>
+        <strong>{compressing ? "Compressing to WebP…" : "Drop photo or choose from gallery"}</strong>
         <span className="page-sub">
-          Resized client-side to WebP (max 800 px, ~150 KB) before NVIDIA Vision auto-tagging.
+          Resized client-side to WebP (max 800 px, ~150 KB) before AI Vision auto-tagging.
         </span>
+        <div
+          style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap", justifyContent: "center" }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            className="pa-btn pa-btn-soft"
+            style={{ minHeight: 34, padding: "0 14px", fontSize: 12.5 }}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Gallery / Files
+          </button>
+          <button
+            type="button"
+            className="pa-btn pa-btn-soft"
+            style={{ minHeight: 34, padding: "0 14px", fontSize: 12.5 }}
+            onClick={() => cameraInputRef.current?.click()}
+          >
+            Camera
+          </button>
+        </div>
       </div>
 
       {compressed ? (
